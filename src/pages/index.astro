@@ -1,0 +1,276 @@
+---
+import { Image, getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import { site, status, snapshots, highlights, timeline, projects, gallery } from '../data/site.js';
+
+const people = import.meta.glob('../assets/people/*.{jpg,jpeg,png,webp}', {
+  eager: true,
+  import: 'default',
+});
+const portrait = people[`../assets/people/${site.portrait}`];
+const snaps = portrait
+  ? snapshots
+      .map((s) => ({ ...s, img: people[`../assets/people/${s.file}`] }))
+      .filter((s) => s.img)
+      .slice(0, 2)
+  : [];
+const shots = import.meta.glob('../assets/photography/*.{jpg,jpeg,png,webp}', {
+  eager: true,
+  import: 'default',
+});
+const readyPhotos = await Promise.all(
+  gallery
+    .map((g) => ({ ...g, img: shots[`../assets/photography/${g.file}`] }))
+    .filter((g) => g.img)
+    .map(async (g) => ({ ...g, full: await getImage({ src: g.img, width: 2000, format: 'webp' }) }))
+);
+const showGallery = readyPhotos.length > 0 || Boolean(site.photography);
+const contactNumber = showGallery ? '04' : '03';
+
+const contacts = [
+  { label: 'LinkedIn', href: site.linkedin, note: 'The best place to reach me' },
+  site.github && { label: 'GitHub', href: site.github, note: 'Code and experiments' },
+  site.email && { label: 'Email', href: `mailto:${site.email}`, note: site.email },
+  site.photography && { label: 'Photography', href: site.photography, note: `${site.photographyHandle} on Instagram` },
+].filter(Boolean);
+---
+
+<Base>
+  <header class="nav" data-nav>
+    <div class="wrap nav-inner">
+      <a class="mark" href="#top" aria-label={`${site.name}, back to top`}>
+        <span>{site.initials}</span>
+      </a>
+      <nav aria-label="Sections">
+        <a href="#experience">Experience</a>
+        <a href="#work">Work</a>
+        {showGallery && <a href="#photos">Photos</a>}
+        <a class="nav-cta" href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero wrap" id="top">
+      <div class="hero-text">
+        <p class="eyebrow">{site.role} · {site.location}</p>
+        <h1>
+          <span>{site.firstLine}</span>
+          <span>{site.secondLine}</span>
+        </h1>
+        <p class="pitch">{site.pitch}</p>
+        <p class="about">{site.about}</p>
+        <div class="actions">
+          <a class="btn btn-solid" href="#experience">See my experience</a>
+          <a class="btn" href={site.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
+        </div>
+      </div>
+
+      <aside class="hero-side" aria-label="At a glance">
+        <div class="portrait-wrap">
+          <div class="portrait">
+            {
+              portrait ? (
+                <Image
+                  src={portrait}
+                  alt={`Portrait of ${site.name}`}
+                  widths={[480, 800, 1200]}
+                  sizes="(max-width: 900px) 92vw, 420px"
+                  loading="eager"
+                />
+              ) : (
+                <div class="portrait-empty" role="img" aria-label="Portrait placeholder">
+                  <span>{site.initials}</span>
+                  <small>Add src/assets/people/portrait.jpg</small>
+                </div>
+              )
+            }
+          </div>
+          {snaps.map((s, i) => (
+            <Image class={`snap snap-${i + 1}`} src={s.img} alt={s.alt} widths={[240, 480]} sizes="200px" loading="eager" />
+          ))}
+        </div>
+        <dl class="status">
+          <div class="status-head">
+            <span class="dot" aria-hidden="true"></span>
+            <span>Status</span>
+          </div>
+          {
+            status.map((s) => (
+              <div class="status-row">
+                <dt>{s.label}</dt>
+                <dd>{s.value}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </aside>
+    </section>
+
+    <section class="wrap highlights" aria-label="Highlights">
+      {
+        highlights.map((h) => (
+          <div class="highlight reveal">
+            <strong>{h.figure}</strong>
+            <span>{h.label}</span>
+          </div>
+        ))
+      }
+    </section>
+
+    <section class="wrap section" id="experience">
+      <div class="section-head">
+        <p class="eyebrow">01 · Experience and education</p>
+        <h2>From a First at Birmingham to a trading floor.</h2>
+      </div>
+
+      <ol class="timeline">
+        {
+          timeline.map((t) => (
+            <li class="entry reveal" data-type={t.type}>
+              <div class="entry-when">
+                <span>{t.dates}</span>
+                {t.current && <em>Current</em>}
+              </div>
+              <div class="entry-body">
+                <p class="entry-type">{t.type}</p>
+                <h3>{t.role}</h3>
+                <p class="entry-org">{t.place ? `${t.org} · ${t.place}` : t.org}</p>
+                {t.body && <p>{t.body}</p>}
+                {t.tags.length > 0 && (
+                  <ul class="tags">
+                    {t.tags.map((tag) => (
+                      <li>{tag}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section class="wrap section" id="work">
+      <div class="section-head">
+        <p class="eyebrow">02 · Selected work</p>
+        <h2>Research, backends and things I built to learn.</h2>
+      </div>
+
+      <div class="projects">
+        {
+          projects.map((p) => (
+            <article class:list={['project', 'reveal', { featured: p.featured, placeholder: p.placeholder }]}>
+              <p class="eyebrow">{p.kicker}</p>
+              <h3>{p.title}</h3>
+              <p>{p.body}</p>
+              {p.metrics && (
+                <ul class="metrics">
+                  {p.metrics.map((m) => (
+                    <li>
+                      <strong>{m.figure}</strong>
+                      <span>{m.label}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {p.tags.length > 0 && (
+                <ul class="tags">
+                  {p.tags.map((tag) => (
+                    <li>{tag}</li>
+                  ))}
+                </ul>
+              )}
+              {p.link && (
+                <a class="project-link" href={p.link} target="_blank" rel="noopener">
+                  View project ↗
+                </a>
+              )}
+            </article>
+          ))
+        }
+      </div>
+    </section>
+
+    {showGallery && (
+    <section class="wrap section" id="photos">
+      <div class="section-head">
+        <p class="eyebrow">03 · Photography</p>
+        <h2>Behind the camera.</h2>
+        <p class="lede">
+          I shoot as {site.photographyHandle}. At Birmingham I was part of the Photography Society,
+          where my photographs were featured on the university's social media.
+        </p>
+      </div>
+      {readyPhotos.length > 0 && (
+        <div class="gallery">
+          {readyPhotos.map((g) => (
+            <a class="reveal" href={g.full.src} target="_blank" rel="noopener" aria-label={`${g.alt}. Opens full size.`}>
+              <Image
+                src={g.img}
+                alt={g.alt}
+                widths={[480, 960, 1600]}
+                sizes="(max-width: 900px) 50vw, 360px"
+                loading="lazy"
+              />
+            </a>
+          ))}
+        </div>
+      )}
+      {site.photography && (
+        <a class="btn btn-solid photo-cta" href={site.photography} target="_blank" rel="noopener">
+          See {site.photographyHandle} on Instagram ↗
+        </a>
+      )}
+    </section>
+    )}
+
+    <section class="contact" id="contact">
+      <div class="wrap">
+        <p class="eyebrow">{contactNumber} · Contact</p>
+        <h2>Want to talk infrastructure, research or a project?</h2>
+        <ul class="contact-list">
+          {
+            contacts.map((c) => (
+              <li>
+                <a href={c.href} target="_blank" rel="noopener">
+                  <strong>{c.label} ↗</strong>
+                  <span>{c.note}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <span>© {new Date().getFullYear()} {site.name}</span>
+    <a href="#top">Back to top ↑</a>
+  </footer>
+
+  <script>
+    const items = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(
+        (seen) =>
+          seen.forEach((s) => {
+            if (s.isIntersecting) {
+              s.target.classList.add('in');
+              io.unobserve(s.target);
+            }
+          }),
+        { rootMargin: '0px 0px -8% 0px' }
+      );
+      items.forEach((i) => io.observe(i));
+    } else {
+      items.forEach((i) => i.classList.add('in'));
+    }
+
+    const nav = document.querySelector('[data-nav]');
+    const onScroll = () => nav?.classList.toggle('scrolled', window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+  </script>
+</Base>
