@@ -94,7 +94,7 @@ export const timeline = [
     type: 'education',
     dates: 'To 2020',
     org: 'Bahria College',
-    role: 'O levels: eight A* grades',
+    role: 'GCSEs: 8A*',
     place: '',
     body: '',
     tags: [],
